@@ -68,3 +68,82 @@ export function part1(connections: Connection[]): number {
 
   throw new Error("no light is equally far from all 4 corners");
 }
+
+type Point = [number, number];
+
+// distance (number of steps) from `start` to every light
+function bfsDistances(
+  connectionsById: Map<number, Set<number>>,
+  start: number,
+): Map<number, number> {
+  const distances = new Map([[start, 0]]);
+  let ring = [start];
+  for (let distance = 1; ring.length > 0; distance++) {
+    const next: number[] = [];
+    for (const id of ring) {
+      for (const neighbour of connectionsById.get(id)!) {
+        if (!distances.has(neighbour)) {
+          distances.set(neighbour, distance);
+          next.push(neighbour);
+        }
+      }
+    }
+    ring = next;
+  }
+  return distances;
+}
+
+// grid position [row, col] of every light, with corner A at [0, 0] and corner B at [0, W-1]
+function gridPositions(connectionsById: Map<number, Set<number>>) {
+  const corners = [...connectionsById]
+    .filter(([, neighbours]) => neighbours.size === 2)
+    .map(([id]) => id);
+  const fromA = bfsDistances(connectionsById, corners[0]);
+  // the corner farthest from A is the opposite one; any other corner shares an edge with A
+  const opposite = corners.reduce((a, b) =>
+    fromA.get(a)! > fromA.get(b)! ? a : b,
+  );
+  const cornerB = corners.find((c) => c !== corners[0] && c !== opposite)!;
+  const fromB = bfsDistances(connectionsById, cornerB);
+  const widthMinus1 = fromA.get(cornerB)!;
+
+  return (id: number): Point => {
+    const dA = fromA.get(id)!; // = row + col
+    const dB = fromB.get(id)!; // = row + (W-1 - col)
+    const col = (dA - dB + widthMinus1) / 2;
+    return [dA - col, col];
+  };
+}
+
+const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
+
+// p1, p2, p3 are the given positions of lights 1, 2 and 3
+export function part2(
+  connections: Connection[],
+  target: number,
+  p1: Point,
+  p2: Point,
+  p3: Point,
+): Point {
+  const grid = gridPositions(buildConnectionsById(connections));
+  const g1 = grid(1);
+  const u = minus(grid(2), g1);
+  const v = minus(grid(3), g1);
+  const w = minus(grid(target), g1);
+
+  // solve w = s*u + t*v for s and t (Cramer's rule), kept as numerator / det to stay exact
+  const det = u[0] * v[1] - u[1] * v[0];
+  const sNum = w[0] * v[1] - w[1] * v[0];
+  const tNum = u[0] * w[1] - u[1] * w[0];
+
+  // the same s and t on the given positions: p = p1 + s*(p2-p1) + t*(p3-p1)
+  const pu = minus(p2, p1);
+  const pv = minus(p3, p1);
+  const result = [0, 1].map(
+    (i) => p1[i] + (sNum * pu[i] + tNum * pv[i]) / det,
+  ) as Point;
+  if (!result.every(Number.isInteger)) {
+    throw new Error(`position ${result} is not on whole coordinates`);
+  }
+  return result;
+}
