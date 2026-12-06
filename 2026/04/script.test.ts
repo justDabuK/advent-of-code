@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { part1 } from "./script";
+
+function readLines(file: string): string[] {
+  return readFileSync(join(__dirname, file), "utf8").trimEnd().split("\n");
+}
+
+describe("2026/04", () => {
+  test("part1 test-input.txt -> 16", () => {
+    expect(part1(readLines("test-input.txt"))).toBe(16);
+  });
+
+  test("part1 input.txt -> 8144", () => {
+    expect(part1(readLines("input.txt"))).toBe(8144);
+  });
+});
