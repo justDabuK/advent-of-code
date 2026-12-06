@@ -22,3 +22,7 @@ export function getSmallestPeriod(line: string): number {
 export function part1(lines: string[]): number {
   return lines.reduce((sum, line) => sum + getSmallestPeriod(line), 0);
 }
+
+export function part2(lines: string[]): number {
+  return getSmallestPeriod(lines.map((line) => line.trim()).join(""));
+}
